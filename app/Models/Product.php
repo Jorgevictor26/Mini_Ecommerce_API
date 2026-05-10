@@ -87,6 +87,16 @@ class Product extends Model
         return $this->hasMany(Review::class);
     }
 
+    public function cartItems(): HasMany
+    {
+        return $this->hasMany(CartItem::class);
+    }
+
+    public function wishlistItems(): HasMany
+    {
+        return $this->hasMany(WishlistItem::class);
+    }
+
     public function promotions(): BelongsToMany
     {
         return $this->belongsToMany(Promotion::class)->withTimestamps();

@@ -148,10 +148,32 @@ class ProductController extends Controller
         ]);
     }
 
-    public function destroy(Product $product): JsonResponse
+    public function destroy(string $product): JsonResponse
     {
+        $product = Product::withTrashed()->find($product);
+
+        if (! $product || $product->trashed()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Produto removido com sucesso.',
+            ]);
+        }
+
         try {
-            $product->delete();
+            DB::transaction(function () use ($product) {
+                DB::table('category_product')->where('product_id', $product->id)->delete();
+                DB::table('product_promotion')->where('product_id', $product->id)->delete();
+                DB::table('wishlist_items')->where('product_id', $product->id)->delete();
+                DB::table('cart_items')->where('product_id', $product->id)->delete();
+                DB::table('product_images')->where('product_id', $product->id)->delete();
+                DB::table('inventories')->where('product_id', $product->id)->delete();
+                DB::table('product_variants')->where('product_id', $product->id)->update([
+                    'deleted_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                $product->delete();
+            });
         } catch (Throwable $exception) {
             Log::error('Product deletion failed.', [
                 'message' => $exception->getMessage(),
